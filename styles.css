@@ -1,0 +1,52 @@
+body {
+  background: radial-gradient(circle at 15% 10%, rgba(13, 110, 253, 0.08), transparent 35%),
+    radial-gradient(circle at 80% 0%, rgba(255, 193, 7, 0.08), transparent 45%),
+    #0b0f16;
+  color: #e9eef6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.01em;
+}
+
+.card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(6px);
+}
+
+.badge {
+  font-weight: 600;
+}
+
+#response-stream {
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+ul.list-inline li {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  color: #c9d2e0;
+  margin: 0.2rem 0.35rem 0.2rem 0;
+}
+
+textarea.form-control {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #e9eef6;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+textarea.form-control:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
+}
+
+.card .small.text-muted {
+  color: #94a3b8 !important;
+}
+
+.accordion-button {
+  font-weight: 600;
+}

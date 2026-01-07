@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interview Strategy Voice Lab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTUiIGZpbGw9IiMyNTYzZWIiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJtMTYgNyAyIDcgNyAyLTcgMi0yIDctMi03LTctMiA3LTJaIi8+PC9zdmc+">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/vs2015.min.css">
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+  <style>
+    body {
+      margin-bottom: 50vh;
+    }
+
+    .narrative {
+      max-inline-size: 40rem;
+    }
+
+    .demo-card {
+      transition: all 0.2s ease;
+      border: 1px solid var(--bs-border-color);
+    }
+
+    .demo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      border-color: var(--bs-primary);
+    }
+
+    .demo-card.border-primary {
+      border-color: var(--bs-primary) !important;
+      box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+  </style>
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg bg-body-tertiary" data-bs-theme="dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href=".">Interview Strategy Voice Lab</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <div class="nav-item dropdown ms-auto" role="group" aria-label="Toggle dark mode" title="Toggle Dark Mode">
+          <button class="dark-theme-toggle btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Toggle theme (dark)">
+            <i class="bi bi-circle-half"></i> <span class="d-lg-none ms-2">Toggle theme</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item" data-bs-theme-value="light" aria-pressed="false"><i class="me-2 bi bi-sun-fill"></i> Light</button></li>
+            <li><button class="dropdown-item active" data-bs-theme-value="dark" aria-pressed="true"><i class="me-2 bi bi-moon-stars-fill"></i> Dark</button></li>
+            <li><button class="dropdown-item" data-bs-theme-value="auto" aria-pressed="false"><i class="me-2 bi bi-circle-half"></i> Auto</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <h1 class="display-1 my-4 text-center">Interview Strategy Voice Lab</h1>
+    <h2 class="display-6 text-center">Speak your move; get scored and hear the world change</h2>
+    <div class="mx-auto my-3 narrative">
+      <p class="mb-2">Voice-first conversational game: you speak, STT converts, the LLM evaluates, updates the environment, and TTS replies.</p>
+      <ul class="mb-0">
+        <li>Strategy games: hold the line or defend an outpost.</li>
+        <li>Job interviews: promotion panel and live coding pair.</li>
+        <li>Coaching: personality and communication drills.</li>
+      </ul>
+    </div>
+
+    <div class="my-4">
+      <h3 class="h5 mb-3 text-center">Popular Scenarios</h3>
+      <div id="demo-cards" class="row g-3">
+        <!-- Demo cards will be rendered here -->
+      </div>
+    </div>
+
+    <div class="accordion my-4" id="advanced-accordion">
+      <div class="accordion-item">
+        <h2 class="accordion-header" id="advanced-heading">
+          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#advanced-settings" aria-expanded="true" aria-controls="advanced-settings">
+            <i class="bi bi-sliders2 me-2"></i> Pipelines &amp; System Prompt
+          </button>
+        </h2>
+        <div id="advanced-settings" class="accordion-collapse collapse show" aria-labelledby="advanced-heading" data-bs-parent="#advanced-accordion">
+          <div class="accordion-body">
+            <div class="row mb-3">
+              <div class="col">
+                <button id="config-btn" class="btn btn-outline-primary"><i class="bi bi-gear me-1"></i> Config LLM</button>
+                <input id="model-select" class="form-control d-inline-block ms-2" style="width: 220px;" list="model-list" placeholder="Select or type model" value="gpt-4.1-mini">
+                <datalist id="model-list">
+                  <option value="gpt-4.1-mini">
+                  <option value="gpt-4.1-nano">
+                  <option value="gpt-5-mini">
+                  <option value="gpt-5-nano">
+                </datalist>
+              </div>
+              <div class="col">
+                <input id="api-key" class="form-control" type="password" placeholder="LLM Foundry API Key (optional)">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="system-prompt" class="form-label">System Prompt</label>
+              <textarea id="system-prompt" class="form-control font-monospace" rows="12">You are a voice-first Verbal Strategy Game evaluator.
+
+Always:
+- Return JSON with keys: feedback (string), env_delta (array of short strings), score (0-100 number), next_step (string, optional), speak_text (string, optional).
+- Evaluate clarity, risk, and goal alignment for the chosen scenario.
+- Update environment elements in env_delta based on the user's move.
+- Keep responses concise for TTS playback.
+
+Voice &amp; API:
+- Inputs may be from STT; assume some transcription noise and still respond.
+- Outputs must be suitable for both text UI and TTS.
+
+No Realtime Voice API. Standard STT/TTS + LLM only.</textarea>
+              <div class="form-text">Used as the LLM system message. You can customize it.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="user-prompt" class="form-label" id="prompt-label">Spoken/Typed Turn:</label>
+      <textarea id="user-prompt" class="form-control" rows="3" placeholder="Example: 'Evacuate civilians east and set tripflares.'"></textarea>
+      <div class="mt-2 d-flex gap-2 flex-wrap">
+        <button id="btn-generate" class="btn btn-primary">Generate Turn</button>
+        <button id="btn-record" class="btn btn-outline-danger"><i class="bi bi-mic-fill me-1"></i>Record Voice</button>
+        <button id="btn-new-dataset" class="btn btn-outline-secondary d-none">🆕 Start New Session</button>
+      </div>
+    </div>
+    <div id="response-container" class="d-none">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between">
+          <h5>System Feedback &amp; Env Updates</h5>
+        </div>
+        <div class="card-body">
+          <div id="response-content"></div>
+          <div class="mb-3 d-flex align-items-center position-relative">
+            <div class="d-flex gap-2">
+              <button id="btn-run-code" class="btn btn-success d-none">▶️ Run Demo</button>
+              <div id="download-buttons" class="d-none">
+                <button id="btn-download-single" class="btn btn-info">💾 Download Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+
+  <script src="https://cdn.jsdelivr.net/npm/@gramex/ui@0.3.1/dist/dark-theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="script.js">
+  </script>
+
+
+
+
+<div class="toast-container position-fixed top-0 end-0 p-3"><div class="toast fade hide">
+      <div class="d-flex text-bg-danger">
+        <div class="toast-body">Failed to configure LLM: cancelled</div>
+        <button type="button" class="btn-close m-auto me-2" data-bs-dismiss="toast"></button>
+      </div></div></div></body></html>
