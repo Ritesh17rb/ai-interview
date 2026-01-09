@@ -1,277 +1,333 @@
-const FOUNDARY_BASE_URL = "https://llmfoundry.straive.com/openai/v1";
+const FOUNDARY_URL_DEFAULT = "https://llmfoundry.straive.com/openai/v1";
 
-const scenarios = [
-  {
-    title: "Frontier Lines (Strategy)",
-    blurb: "Hold a foggy valley checkpoint with scarce ammo and civilians nearby.",
-    example: "Shift two squads to the ridge and delay artillery until visuals are clear.",
-    system: "You are a tactical evaluator. Score clarity, risk, and logistics. Return JSON.",
-    mockResponse: {
-      feedback: "Good ridge move; preserves artillery. Watch ammo burn and fog gaps.",
-      env_delta: ["Ridge visibility improves", "Ammo -5%", "Morale +3"],
-      score: 78,
-      next_step: "Stage medics at the choke."
-    }
+const SCENARIOS = {
+  coding: {
+    title: "Silicon Valley Crisis",
+    setting: "San Francisco, 2:00 AM. The servers are melting.",
+    role: "Chief Technology Officer",
+    system: "You are the Game Master for a high-stakes technical thriller. The user is the CTO. \nSTART with a cinematic prologue: servers crashing, investors calling, panic in the ops room. \nTHEN ask the User for their name and immediate background (e.g. 'Did you come from Google or a startup?'). \nONCE they reply, launch the First Incident: A critical database failure or security breach. \nEvaluate their technical choices. \nOutput JSON as requested."
   },
-  {
-    title: "Orbital Outpost (Strategy)",
-    blurb: "Defend a Europa mining ring; keep O2 and shields stable.",
-    example: "Seal cargo hatch, vent corridor C, reroute power to inner turrets.",
-    system: "You evaluate station defense. Include oxygen/heat impact. JSON with feedback/env_delta/score.",
-    mockResponse: {
-      feedback: "Vent buys time; minor O2 hit. Inner turrets stronger; prepare for reroute lag.",
-      env_delta: ["O2 -4%", "Turrets +15% output", "Boarders slowed"],
-      score: 81,
-      next_step: "Lock secondary hatch; rotate drones to weld seams."
-    }
+  debate: {
+    title: "The Senate Floor",
+    setting: "Washington D.C., The Capitol.",
+    role: "Senator",
+    system: "You are the Game Master for a political drama. The user is a Senator. \nSTART with a Prologue: The chamber is loud, the opposition is jeering. A bill to ban AI is on the table. \nTHEN ask the User for their party affiliation and stance. \nONCE they reply, launch the First Incident: A hostile reporter or a rival senator's trap question. \nEvaluate their rhetoric. \nOutput JSON."
   },
-  {
-    title: "Promotion Panel (Interview)",
-    blurb: "VP-round behavioral interview; show impact, tradeoffs, delegation.",
-    example: "I cut roadmap scope by 20% to ship on time, pairing seniors with interns for QA.",
-    system: "You are an executive interviewer. Score brevity, impact, leadership. JSON output.",
-    mockResponse: {
-      feedback: "Impact-first and clear. Add reliability metrics to cement the decision.",
-      env_delta: ["Confidence +1", "Risk: metrics missing"],
-      score: 84,
-      next_step: "Cite uptime/defect deltas from the scope cut."
-    }
-  },
-  {
-    title: "Live Coding Pair",
-    blurb: "Defend your solution and complexity under time pressure.",
-    example: "I'd implement LRU with a hashmap and doubly linked list for O(1) get/put.",
-    system: "You are a coding interviewer. Evaluate correctness, complexity, and tests. JSON reply.",
-    mockResponse: {
-      feedback: "Solid DS choice. Mention eviction path and overwrite tests.",
-      env_delta: ["Needs tests", "Complexity accepted"],
-      score: 79,
-      next_step: "List edge cases: capacity 1, duplicate puts, misses."
-    }
-  },
-  {
-    title: "Personality Coaching",
-    blurb: "Coach assertiveness and clarity without losing empathy.",
-    example: "I freeze when senior folks question my roadmap.",
-    system: "You are a concise coach. Surface limiting belief, provide drill, set metric. JSON reply.",
-    mockResponse: {
-      feedback: "Belief: title outweighs your data. Use one-metric rebuttal before engaging.",
-      env_delta: ["Confidence +2", "Drill assigned", "Metric set: 3 concise replies"],
-      score: 74,
-      next_step: "Practice 2-sentence answers with one clarifier."
-    }
+  negotiation: {
+    title: "Hostile Takeover",
+    setting: "Manhattan Penthouse, Boardroom.",
+    role: "CEO",
+    system: "You are the Game Master for a corporate thriller. The user is the CEO fighting a takeover. \nSTART with a Prologue: The rain hits the glass. The 'Shark' (rival) slides a lowball offer across the mahogany table. \nTHEN ask the User how they built this company. \nONCE they reply, launch the First Incident: The Shark threatens to leak a scandal. \nEvaluate their leverage management. \nOutput JSON."
   }
-];
-
-const els = {
-  demoCards: document.getElementById("demo-cards"),
-  systemPrompt: document.getElementById("system-prompt"),
-  userPrompt: document.getElementById("user-prompt"),
-  responseContainer: document.getElementById("response-container"),
-  responseContent: document.getElementById("response-content"),
-  btnGenerate: document.getElementById("btn-generate"),
-  btnNew: document.getElementById("btn-new-dataset"),
-  btnRecord: document.getElementById("btn-record"),
-  modelSelect: document.getElementById("model-select"),
-  apiKey: document.getElementById("api-key"),
-  configBtn: document.getElementById("config-btn")
 };
 
-const state = {
-  selectedIndex: 0,
-  apiKey: "",
-  model: "gpt-4.1-mini",
-  isRecording: false,
+const els = {
+  menuScreen: document.getElementById("menu-screen"),
+  gameScreen: document.getElementById("game-screen"),
+  chatFeed: document.getElementById("chat-feed"),
+  userInput: document.getElementById("user-input"),
+  btnSend: document.getElementById("btn-send"),
+  btnRecord: document.getElementById("btn-record"),
+  btnEnd: document.getElementById("btn-end"),
+  actionHints: document.getElementById("action-hints"),
+
+  // Headers
+  missionTitle: document.getElementById("mission-title"),
+  missionBrief: document.getElementById("mission-brief"),
+  playerRole: document.getElementById("player-role"),
+
+  // Stats
+  levelVal: document.getElementById("level-value"),
+  xpVal: document.getElementById("xp-value"),
+
+  scoreInf: document.getElementById("score-inf"), barInf: document.getElementById("bar-inf"),
+  scoreStrat: document.getElementById("score-strat"), barStrat: document.getElementById("bar-strat"),
+  scoreAdapt: document.getElementById("score-adapt"), barAdapt: document.getElementById("bar-adapt"),
+
+  eventLog: document.getElementById("event-log"),
+
+  // Config
+  baseUrl: document.getElementById("base-url"),
+  modelSelect: document.getElementById("model-select"),
+  apiKey: document.getElementById("api-key"),
+  customTopic: document.getElementById("custom-topic-input")
+};
+
+let gameState = {
+  active: false,
+  scenario: null,
+  history: [],
+  metrics: { influence: 0, strategy: 0, adaptability: 0, xp: 0, level: 1 },
+  turn: 0,
   recognition: null
 };
 
-function renderDemoCards() {
-  els.demoCards.innerHTML = "";
-  scenarios.forEach((demo, idx) => {
-    const col = document.createElement("div");
-    col.className = "col-md-6 col-lg-4";
-    col.innerHTML = `
-      <div class="card h-100 demo-card ${idx === state.selectedIndex ? "border-primary" : ""}" style="cursor: pointer;" data-demo-index="${idx}">
-        <div class="card-body">
-          <h6 class="card-title">${demo.title}</h6>
-          <p class="card-text small text-muted">${demo.blurb}</p>
-        </div>
-      </div>
-    `;
-    col.querySelector(".demo-card").addEventListener("click", () => selectDemo(idx));
-    els.demoCards.appendChild(col);
-  });
+// --- INIT ---
+function init() {
+  initSTT();
+  wireEvents();
 }
 
-function selectDemo(index) {
-  state.selectedIndex = index;
-  renderDemoCards();
-  els.userPrompt.value = scenarios[index].example;
-  showResponse(null);
+// --- GAME START ---
+window.startGame = function (key) {
+  const sc = SCENARIOS[key];
+  launchGame(sc);
+};
+
+window.startCustomGame = function () {
+  const topic = els.customTopic.value.trim();
+  if (!topic) return;
+  const sc = {
+    title: topic,
+    setting: "Unknown Territory",
+    role: "Expert",
+    system: `You are the Game Master for a simulation about ${topic}. \nSTART with an immersive, dramatic Prologue related to ${topic}. \nTHEN ask the user for their specific role or background. \nONCE they reply, present a difficult Challenge or Crisis. \nEvaluate their expertise. \nOutput JSON.`
+  };
+  launchGame(sc);
+};
+
+function launchGame(sc) {
+  gameState.active = true;
+  gameState.scenario = sc;
+  gameState.history = [{ role: "system", content: sc.system + "\n\nOUTPUT FORMAT: Return JSON object: { 'narrative_type': 'prologue'|'incident'|'climax', 'message': 'The main story text (markdown allowed)', 'event_log': 'Short system notification (e.g. +10 XP)', 'metrics_update': { 'influence': 0-10, 'strategy': 0-10, 'adaptability': 0-10, 'xp': 100 }, 'suggestions': ['Action 1', 'Action 2'] }" }];
+  gameState.metrics = { influence: 20, strategy: 20, adaptability: 20, xp: 0, level: 1 };
+  gameState.turn = 0;
+
+  els.menuScreen.classList.add("d-none");
+  els.gameScreen.classList.remove("d-none");
+
+  // UI Reset
+  els.chatFeed.innerHTML = "";
+  els.missionTitle.innerText = sc.title;
+  els.missionBrief.innerText = sc.setting;
+  els.playerRole.innerText = sc.role;
+  els.eventLog.innerHTML = "";
+  updateHUD();
+
+  // Trigger Prologue
+  triggerTurn("START_SIMULATION", true);
 }
 
-function showResponse(result) {
-  if (!result) {
-    els.responseContainer.classList.add("d-none");
-    return;
+window.endGame = function () {
+  if (confirm("Abort mission?")) {
+    els.gameScreen.classList.add("d-none");
+    els.menuScreen.classList.remove("d-none");
+    speechSynthesis.cancel();
   }
-  els.responseContainer.classList.remove("d-none");
-  const envDelta = result.env_delta || result.envDelta || [];
-  const nextStep = result.next_step || result.nextStep;
-  els.responseContent.innerHTML = `
-    <pre class="mb-2"><code>${JSON.stringify(
-      {
-        feedback: result.feedback,
-        env_delta: envDelta,
-        score: result.score,
-        next_step: nextStep,
-        speak_text: result.speak_text || result.speakText
-      },
-      null,
-      2
-    )}</code></pre>
-  `;
+};
+
+// --- TURN LOGIC ---
+async function handleAction() {
+  const text = els.userInput.value.trim();
+  if (!text) return;
+
+  // Render User Message
+  addBubble("user", text);
+  els.userInput.value = "";
+
+  await triggerTurn(text, false);
 }
 
-function parseLLMContent(content) {
-  if (!content) return null;
+async function triggerTurn(userText, isSystemTrigger) {
+  // Loading
+  const loadId = "load-" + Date.now();
+  const loader = document.createElement("div");
+  loader.id = loadId;
+  loader.className = "text-muted small ms-4 mb-3";
+  loader.innerHTML = `<i class="bi bi-cpu me-2"></i>Computing Outcome...`;
+  els.chatFeed.appendChild(loader);
+  scrollToBottom();
+
+  if (!isSystemTrigger) {
+    gameState.history.push({ role: "user", content: userText });
+  }
+
   try {
-    return typeof content === "string" ? JSON.parse(content) : content;
+    const response = await callLLM(userText); // or history is used
+    document.getElementById(loadId).remove();
+    processResponse(response);
   } catch (err) {
-    const match = content.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        return JSON.parse(match[0]);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
+    document.getElementById(loadId).remove();
+    addBubble("system", "Sim Error: " + err.message);
   }
 }
 
-async function callLLM(userText, systemPrompt, model, apiKey) {
+async function callLLM(text) {
+  const key = els.apiKey.value;
+  if (!key) return mockResponse(gameState.turn === 0);
+
+  const baseUrl = els.baseUrl.value || FOUNDARY_URL_DEFAULT;
   const payload = {
-    model,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userText }
-    ],
-    temperature: 0.35
+    model: els.modelSelect.value,
+    messages: gameState.history,
+    temperature: 0.8
   };
 
-  const resp = await fetch(`${FOUNDARY_BASE_URL}/chat/completions`, {
+  const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
-    },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify(payload)
   });
 
-  if (!resp.ok) {
-    throw new Error(`LLM error ${resp.status}`);
-  }
+  if (!res.ok) throw new Error("Connection failed");
+  const data = await res.json();
+  const content = data.choices[0].message.content;
 
-  const data = await resp.json();
-  const content = data?.choices?.[0]?.message?.content;
-  return parseLLMContent(content) || { feedback: content || "No response", env_delta: [], score: null };
+  try {
+    const clean = content.replace(/```json/g, '').replace(/```/g, '').trim();
+    const json = JSON.parse(clean);
+    gameState.history.push({ role: "assistant", content: clean });
+    return json;
+  } catch (e) {
+    console.error(content);
+    return {
+      message: content,
+      narrative_type: 'incident',
+      event_log: 'Data corruption detected',
+      metrics_update: { xp: 5 },
+      suggestions: []
+    };
+  }
 }
 
-async function handleGenerate() {
-  const demo = scenarios[state.selectedIndex];
-  const userText = els.userPrompt.value.trim();
-  const systemPrompt = els.systemPrompt.value.trim();
-  if (!userText) {
-    return showResponse({ feedback: "Provide a spoken/typed turn first.", env_delta: [], score: null });
-  }
+function processResponse(data) {
+  gameState.turn++;
 
-  let result;
-  if (state.apiKey) {
-    try {
-      result = await callLLM(userText, `${demo.system}\n${systemPrompt}`, state.model, state.apiKey);
-    } catch (err) {
-      console.error("LLM error, using mock", err);
-      result = demo.mockResponse;
-    }
+  // Render AI Text
+  if (data.narrative_type === 'prologue') {
+    els.chatFeed.innerHTML += `<div class="prologue-card border-left-anim"><h4 class="fw-bold mb-3">PROLOGUE</h4><div class="lead">${marked.parse(data.message)}</div></div>`;
   } else {
-    result = demo.mockResponse;
+    addBubble("ai", data.message);
+  }
+  scrollToBottom();
+
+  // Speak
+  speak(data.message);
+
+  // Update State
+  if (data.metrics_update) {
+    const m = data.metrics_update;
+
+    if (m.influence) gameState.metrics.influence = Math.min(100, gameState.metrics.influence + m.influence);
+    if (m.strategy) gameState.metrics.strategy = Math.min(100, gameState.metrics.strategy + m.strategy);
+    if (m.adaptability) gameState.metrics.adaptability = Math.min(100, gameState.metrics.adaptability + m.adaptability);
+    if (m.xp) gameState.metrics.xp += m.xp;
+
+    // Level Up
+    if (gameState.metrics.xp > gameState.metrics.level * 100) {
+      gameState.metrics.level++;
+      logEvent(`LEVEL UP! Rank ${gameState.metrics.level} Achieved`);
+    }
   }
 
-  showResponse(result);
-  speak(result.speak_text || result.feedback);
-  els.btnNew.classList.remove("d-none");
+  updateHUD();
+  if (data.event_log) logEvent(data.event_log);
+
+  // Hints
+  renderHints(data.suggestions || []);
 }
 
-function handleNewSession() {
-  els.userPrompt.value = "";
-  els.responseContent.innerHTML = "";
-  els.responseContainer.classList.add("d-none");
-  els.btnNew.classList.add("d-none");
+function mockResponse(isPrologue) {
+  return new Promise(r => setTimeout(() => {
+    if (isPrologue) {
+      r({
+        narrative_type: 'prologue',
+        message: "The red alert klaxons are blaring. **Sector 7** has gone dark. You stand in the Command Center, the holographic map flickering. <br><br>The Fleet Admiral turns to you. 'Commander, we have lost contact with the colony. Are we looking at a system failure or an attack?' <br><br>State your background to analyze the situation.",
+        event_log: 'Simulation Initialized',
+        metrics_update: { xp: 0 },
+        suggestions: ["I am a Systems Engineer from Core Ops.", "I am a Veteran Tactician from the Frontier Wars."]
+      });
+    } else {
+      r({
+        narrative_type: 'incident',
+        message: "Your expertise gives you a clear insight. The signal patterns suggest jamming, not failure. <br><br>Suddenly, a transmission breaks through: **'Surrender or burn.'** <br><br>How do you respond?",
+        event_log: 'Critical Intel Gained (+20 XP)',
+        metrics_update: { xp: 20, strategy: 10, influence: 5 },
+        suggestions: ["Open comms and negotiate.", "Raise shields and arm batteries."]
+      });
+    }
+  }, 1500));
 }
 
+// --- UI UPDATES ---
+function updateHUD() {
+  const m = gameState.metrics;
+  els.levelVal.innerText = m.level;
+  els.xpVal.innerText = m.xp;
+
+  updateBar(els.barInf, els.scoreInf, m.influence);
+  updateBar(els.barStrat, els.scoreStrat, m.strategy);
+  updateBar(els.barAdapt, els.scoreAdapt, m.adaptability);
+}
+
+function updateBar(bar, scoreEl, val) {
+  bar.style.width = `${val}%`;
+  scoreEl.innerText = val;
+}
+
+function logEvent(text) {
+  const div = document.createElement("div");
+  div.className = "border-start border-2 border-primary ps-2 mb-2 fade-in";
+  div.innerHTML = `<span class="text-light">${text}</span>`;
+  els.eventLog.prepend(div);
+}
+
+function renderHints(hints) {
+  els.actionHints.innerHTML = "";
+  hints.forEach(h => {
+    const chip = document.createElement("button");
+    chip.className = "hint-chip";
+    chip.innerText = h;
+    chip.onclick = () => { els.userInput.value = h; handleAction(); };
+    els.actionHints.appendChild(chip);
+  });
+}
+
+function addBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = `story-bubble ${role}-bubble mb-4`;
+
+  if (role === 'ai') {
+    div.innerHTML = `<div class="fw-bold text-primary small mb-1 text-uppercase">${gameState.scenario.role} AI</div>` + marked.parse(text);
+  } else {
+    div.innerText = text;
+  }
+  els.chatFeed.appendChild(div);
+}
+
+function scrollToBottom() {
+  els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+}
+
+// --- AUDIO ---
 function speak(text) {
-  if (!text || !window.speechSynthesis) return;
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.rate = 1.02;
+  if (!window.speechSynthesis) return;
+  // Strip markdown for speech
+  const clean = text.replace(/[*#_]/g, '');
+  const u = new SpeechSynthesisUtterance(clean);
+  u.rate = 1.0;
   speechSynthesis.cancel();
-  speechSynthesis.speak(utter);
+  speechSynthesis.speak(u);
 }
 
 function initSTT() {
   if (!("webkitSpeechRecognition" in window)) return;
-  const recognition = new webkitSpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    els.userPrompt.value = transcript;
-    handleGenerate();
+  const r = new webkitSpeechRecognition();
+  r.lang = 'en-US';
+  r.onresult = e => {
+    els.userInput.value = e.results[0][0].transcript;
+    handleAction();
   };
-  recognition.onend = () => {
-    state.isRecording = false;
-    els.btnRecord.innerHTML = `<i class="bi bi-mic-fill me-1"></i>Record Voice`;
-  };
-  state.recognition = recognition;
-}
-
-function toggleRecord() {
-  if (!state.recognition) {
-    showResponse({ feedback: "Browser STT unavailable; use text or plug a standard STT API.", env_delta: [], score: null });
-    return;
-  }
-  if (state.isRecording) {
-    state.recognition.stop();
-    state.isRecording = false;
-    els.btnRecord.innerHTML = `<i class="bi bi-mic-fill me-1"></i>Record Voice`;
-  } else {
-    state.recognition.start();
-    state.isRecording = true;
-    els.btnRecord.innerHTML = `<i class="bi bi-dot"></i>Listening...`;
-  }
+  gameState.recognition = r;
 }
 
 function wireEvents() {
-  els.btnGenerate.addEventListener("click", handleGenerate);
-  els.btnNew.addEventListener("click", handleNewSession);
-  els.btnRecord.addEventListener("click", toggleRecord);
-  els.modelSelect.addEventListener("input", (e) => {
-    state.model = e.target.value || "gpt-4.1-mini";
+  els.btnSend.addEventListener("click", handleAction);
+  els.userInput.addEventListener("keydown", e => { if (e.key === "Enter") handleAction(); });
+  els.btnRecord.addEventListener("click", () => {
+    if (gameState.recognition) gameState.recognition.start();
   });
-  els.apiKey.addEventListener("input", (e) => {
-    state.apiKey = e.target.value.trim();
-  });
-  els.configBtn.addEventListener("click", () => {
-    els.apiKey.focus();
-  });
-}
-
-function init() {
-  renderDemoCards();
-  selectDemo(0);
-  initSTT();
-  wireEvents();
+  els.btnEnd.addEventListener("click", window.endGame);
 }
 
 document.addEventListener("DOMContentLoaded", init);

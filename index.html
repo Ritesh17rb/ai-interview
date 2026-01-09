@@ -1,169 +1,231 @@
-<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interview Strategy Voice Lab</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTUiIGZpbGw9IiMyNTYzZWIiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJtMTYgNyAyIDcgNyAyLTcgMi0yIDctMi03LTctMiA3LTJaIi8+PC9zdmc+">
+  <title>Verbal Mastery: Story Mode</title>
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTUiIGZpbGw9IiMyNTYzZWIiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJtMTYgNyAyIDcgNyAyLTcgMi0yIDctMi03LTctMiA3LTJaIi8+PC9zdmc+">
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/vs2015.min.css">
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
-  <style>
-    body {
-      margin-bottom: 50vh;
-    }
-
-    .narrative {
-      max-inline-size: 40rem;
-    }
-
-    .demo-card {
-      transition: all 0.2s ease;
-      border: 1px solid var(--bs-border-color);
-    }
-
-    .demo-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      border-color: var(--bs-primary);
-    }
-
-    .demo-card.border-primary {
-      border-color: var(--bs-primary) !important;
-      box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
-    }
-
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-  <nav class="navbar navbar-expand-lg bg-body-tertiary" data-bs-theme="dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" href=".">Interview Strategy Voice Lab</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <div class="nav-item dropdown ms-auto" role="group" aria-label="Toggle dark mode" title="Toggle Dark Mode">
-          <button class="dark-theme-toggle btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Toggle theme (dark)">
-            <i class="bi bi-circle-half"></i> <span class="d-lg-none ms-2">Toggle theme</span>
+  <!-- NAV -->
+  <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom border-dark-subtle" data-bs-theme="dark">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-gradient" href="."><i class="bi bi-layers-fill me-2"></i>Verbal Mastery</a>
+
+      <div class="d-flex align-items-center gap-3">
+        <div class="dropdown">
+          <button class="btn btn-sm btn-dark border-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+            data-bs-auto-close="outside">
+            <i class="bi bi-cpu-fill text-muted me-1"></i> Engine
           </button>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><button class="dropdown-item" data-bs-theme-value="light" aria-pressed="false"><i class="me-2 bi bi-sun-fill"></i> Light</button></li>
-            <li><button class="dropdown-item active" data-bs-theme-value="dark" aria-pressed="true"><i class="me-2 bi bi-moon-stars-fill"></i> Dark</button></li>
-            <li><button class="dropdown-item" data-bs-theme-value="auto" aria-pressed="false"><i class="me-2 bi bi-circle-half"></i> Auto</button></li>
-          </ul>
+          <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg" style="width: 350px;">
+            <h6 class="dropdown-header text-uppercase small fw-bold">Configuration</h6>
+
+            <label class="form-label small text-muted mt-2">LLM Base URL</label>
+            <input id="base-url" class="form-control form-control-sm text-monospace"
+              value="https://llmfoundry.straive.com/openai/v1" placeholder="https://api.openai.com/v1">
+
+            <label class="form-label small text-muted mt-2">Model Name</label>
+            <input id="model-select" class="form-control form-control-sm" value="gpt-4.1-mini">
+
+            <label class="form-label small text-muted mt-2">API Key</label>
+            <input id="api-key" type="password" class="form-control form-control-sm" placeholder="sk-...">
+          </div>
         </div>
       </div>
     </div>
   </nav>
 
-  <div class="container mt-4">
-    <h1 class="display-1 my-4 text-center">Interview Strategy Voice Lab</h1>
-    <h2 class="display-6 text-center">Speak your move; get scored and hear the world change</h2>
-    <div class="mx-auto my-3 narrative">
-      <p class="mb-2">Voice-first conversational game: you speak, STT converts, the LLM evaluates, updates the environment, and TTS replies.</p>
-      <ul class="mb-0">
-        <li>Strategy games: hold the line or defend an outpost.</li>
-        <li>Job interviews: promotion panel and live coding pair.</li>
-        <li>Coaching: personality and communication drills.</li>
-      </ul>
+  <!-- LOBBY SCREEN -->
+  <div id="menu-screen" class="container mt-5 fade-in scroll-y">
+    <div class="text-center mb-5">
+      <h1 class="display-4 fw-bolder text-light mb-3">Choose Your Chronicle</h1>
+      <p class="text-muted lead mx-auto" style="max-width: 650px;">
+        Step into a narrative driven by your expertise. The AI will weave a scenario where your words determine the
+        outcome.
+      </p>
     </div>
 
-    <div class="my-4">
-      <h3 class="h5 mb-3 text-center">Popular Scenarios</h3>
-      <div id="demo-cards" class="row g-3">
-        <!-- Demo cards will be rendered here -->
-      </div>
-    </div>
-
-    <div class="accordion my-4" id="advanced-accordion">
-      <div class="accordion-item">
-        <h2 class="accordion-header" id="advanced-heading">
-          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#advanced-settings" aria-expanded="true" aria-controls="advanced-settings">
-            <i class="bi bi-sliders2 me-2"></i> Pipelines &amp; System Prompt
-          </button>
-        </h2>
-        <div id="advanced-settings" class="accordion-collapse collapse show" aria-labelledby="advanced-heading" data-bs-parent="#advanced-accordion">
-          <div class="accordion-body">
-            <div class="row mb-3">
-              <div class="col">
-                <button id="config-btn" class="btn btn-outline-primary"><i class="bi bi-gear me-1"></i> Config LLM</button>
-                <input id="model-select" class="form-control d-inline-block ms-2" style="width: 220px;" list="model-list" placeholder="Select or type model" value="gpt-4.1-mini">
-                <datalist id="model-list">
-                  <option value="gpt-4.1-mini">
-                  <option value="gpt-4.1-nano">
-                  <option value="gpt-5-mini">
-                  <option value="gpt-5-nano">
-                </datalist>
-              </div>
-              <div class="col">
-                <input id="api-key" class="form-control" type="password" placeholder="LLM Foundry API Key (optional)">
-              </div>
+    <!-- Featured Scenarios -->
+    <div class="row g-4 justify-content-center mb-5">
+      <div class="col-md-4">
+        <div class="card h-100 scenario-card" onclick="startGame('coding')">
+          <div class="card-body p-4 position-relative overflow-hidden">
+            <div class="card-bg-icon"><i class="bi bi-motherboard"></i></div>
+            <div class="position-relative z-1">
+              <h3 class="card-title fw-bold">Silicon Valley Crisis</h3>
+              <span class="badge bg-primary mb-3">Technical Strategy</span>
+              <p class="text-muted small">You are the newly appointed CTO of a failing unicorn. The legacy codebase is
+                burning, and investors are watching.</p>
             </div>
-            <div class="mb-3">
-              <label for="system-prompt" class="form-label">System Prompt</label>
-              <textarea id="system-prompt" class="form-control font-monospace" rows="12">You are a voice-first Verbal Strategy Game evaluator.
-
-Always:
-- Return JSON with keys: feedback (string), env_delta (array of short strings), score (0-100 number), next_step (string, optional), speak_text (string, optional).
-- Evaluate clarity, risk, and goal alignment for the chosen scenario.
-- Update environment elements in env_delta based on the user's move.
-- Keep responses concise for TTS playback.
-
-Voice &amp; API:
-- Inputs may be from STT; assume some transcription noise and still respond.
-- Outputs must be suitable for both text UI and TTS.
-
-No Realtime Voice API. Standard STT/TTS + LLM only.</textarea>
-              <div class="form-text">Used as the LLM system message. You can customize it.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 scenario-card" onclick="startGame('debate')">
+          <div class="card-body p-4 position-relative overflow-hidden">
+            <div class="card-bg-icon"><i class="bi bi-bank"></i></div>
+            <div class="position-relative z-1">
+              <h3 class="card-title fw-bold">The Senate Floor</h3>
+              <span class="badge bg-info mb-3">Rhetoric &amp; Logic</span>
+              <p class="text-muted small">A controversial bill is on the table. You have 10 minutes to sway the
+                committee against formidable opposition.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 scenario-card" onclick="startGame('negotiation')">
+          <div class="card-body p-4 position-relative overflow-hidden">
+            <div class="card-bg-icon"><i class="bi bi-briefcase"></i></div>
+            <div class="position-relative z-1">
+              <h3 class="card-title fw-bold">Hostile Takeover</h3>
+              <span class="badge bg-success mb-3">High Stakes Deal</span>
+              <p class="text-muted small">A rival corp is buying your family business. Retain control or walk away rich.
+                Every word costs millions.</p>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="mb-3">
-      <label for="user-prompt" class="form-label" id="prompt-label">Spoken/Typed Turn:</label>
-      <textarea id="user-prompt" class="form-control" rows="3" placeholder="Example: 'Evacuate civilians east and set tripflares.'"></textarea>
-      <div class="mt-2 d-flex gap-2 flex-wrap">
-        <button id="btn-generate" class="btn btn-primary">Generate Turn</button>
-        <button id="btn-record" class="btn btn-outline-danger"><i class="bi bi-mic-fill me-1"></i>Record Voice</button>
-        <button id="btn-new-dataset" class="btn btn-outline-secondary d-none">🆕 Start New Session</button>
-      </div>
-    </div>
-    <div id="response-container" class="d-none">
-      <div class="card">
-        <div class="card-header d-flex justify-content-between">
-          <h5>System Feedback &amp; Env Updates</h5>
-        </div>
-        <div class="card-body">
-          <div id="response-content"></div>
-          <div class="mb-3 d-flex align-items-center position-relative">
-            <div class="d-flex gap-2">
-              <button id="btn-run-code" class="btn btn-success d-none">▶️ Run Demo</button>
-              <div id="download-buttons" class="d-none">
-                <button id="btn-download-single" class="btn btn-info">💾 Download Data</button>
-              </div>
-            </div>
-          </div>
+
+    <!-- Custom -->
+    <div class="row justify-content-center pb-5">
+      <div class="col-md-6">
+        <div class="input-group shadow-lg">
+          <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-magic"></i></span>
+          <input id="custom-topic-input" type="text"
+            class="form-control bg-dark border-secondary text-light placeholder-opacity-50"
+            placeholder="Or type any topic (e.g. 'Mars Colonization')...">
+          <button class="btn btn-primary px-4 fw-bold" onclick="startCustomGame()">Generate</button>
         </div>
       </div>
     </div>
   </div>
-  
 
-  <script src="https://cdn.jsdelivr.net/npm/@gramex/ui@0.3.1/dist/dark-theme.js"></script>
+  <!-- GAME INTERFACE -->
+  <div id="game-screen" class="container-fluid h-100 d-none d-flex flex-column p-0 bg-deep">
+
+    <!-- Top Bar: Status -->
+    <div
+      class="bg-panel border-bottom border-dark-subtle px-4 py-3 d-flex justify-content-between align-items-center flex-shrink-0">
+      <div class="d-flex align-items-center gap-3">
+        <div class="avatar-circle bg-gradient-primary fw-bold fs-4 text-white" id="player-avatar">U</div>
+        <div>
+          <h5 id="player-role" class="mb-0 fw-bold text-light">Commander</h5>
+          <div class="d-flex align-items-center gap-2 small text-muted">
+            <span>Level <span id="level-value" class="text-white fw-bold">1</span></span>
+            <span class="vr"></span>
+            <span>XP: <span id="xp-value" class="text-info">0</span></span>
+          </div>
+        </div>
+      </div>
+      <button id="btn-end" class="btn btn-outline-danger btn-sm text-uppercase fw-bold"><i
+          class="bi bi-x-lg me-2"></i>Abort</button>
+    </div>
+
+    <div class="row g-0 flex-grow-1 overflow-hidden">
+
+      <!-- Left: Narrative Feed -->
+      <div class="col-lg-8 d-flex flex-column h-100 bg-chat-pattern position-relative">
+
+        <!-- Story Log -->
+        <div id="chat-feed" class="flex-grow-1 overflow-auto custom-scrollbar p-4 d-flex flex-column gap-4"
+          style="height: 100px;">
+          <!-- Content injected here -->
+        </div>
+
+        <!-- Input Zone -->
+        <div class="flex-shrink-0 p-3 bg-panel border-top border-dark-subtle mx-auto w-100"
+          style="max-width: 900px; z-index: 10;">
+          <div class="input-group input-group-lg bg-dark rounded-3 border border-secondary overflow-hidden shadow-sm">
+            <button id="btn-record" class="btn btn-dark border-0 text-secondary hover-danger ps-3">
+              <i class="bi bi-mic-fill fs-5"></i>
+            </button>
+            <input id="user-input" type="text" class="form-control bg-dark border-0 text-light shadow-none"
+              placeholder="What do you do?">
+            <button id="btn-send" class="btn btn-primary fw-bold px-4">ACT</button>
+          </div>
+
+          <!-- Hints Container: WRAPPING FIXED -->
+          <div class="mt-2 text-center">
+            <div id="action-hints" class="d-flex justify-content-center gap-2 flex-wrap">
+              <!-- Quick hints -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Game State -->
+      <div
+        class="col-lg-4 bg-panel border-start border-dark-subtle d-none d-lg-flex flex-column h-100 overflow-auto custom-scrollbar">
+
+        <!-- Prologue / Context Card -->
+        <div class="p-4 border-bottom border-dark-subtle">
+          <h6 class="text-uppercase text-muted small fw-bold mb-3 ls-1">Current Directive</h6>
+          <div class="p-3 rounded-3 bg-darker border border-secondary mb-3">
+            <h5 id="mission-title" class="text-gradient fw-bold mb-2">Operation: Alpha</h5>
+            <p id="mission-brief" class="small text-muted mb-0 fst-italic">Awaiting mission briefing...</p>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="p-4">
+          <h6 class="text-uppercase text-muted small fw-bold mb-4 ls-1">Performance Matrix</h6>
+
+          <div class="mb-4">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small fw-bold text-light">Influence</span>
+              <span id="score-inf" class="small fw-bold text-primary">0</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;">
+              <div id="bar-inf" class="progress-bar bg-primary" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small fw-bold text-light">Strategy</span>
+              <span id="score-strat" class="small fw-bold text-info">0</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;">
+              <div id="bar-strat" class="progress-bar bg-info" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mb-0">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small fw-bold text-light">Adaptability</span>
+              <span id="score-adapt" class="small fw-bold text-success">0</span>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;">
+              <div id="bar-adapt" class="progress-bar bg-success" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Analysis Log -->
+        <div class="flex-grow-1 p-4 bg-darker border-top border-dark-subtle">
+          <h6 class="text-uppercase text-muted small fw-bold mb-3 ls-1"><i class="bi bi-activity me-2"></i>Event Log
+          </h6>
+          <div id="event-log" class="d-flex flex-column gap-2 small font-monospace text-muted">
+            <!-- Tiny updates -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  <script type="module" src="script.js">
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="script.js"></script>
+</body>
 
-
-
-
-<div class="toast-container position-fixed top-0 end-0 p-3"><div class="toast fade hide">
-      <div class="d-flex text-bg-danger">
-        <div class="toast-body">Failed to configure LLM: cancelled</div>
-        <button type="button" class="btn-close m-auto me-2" data-bs-dismiss="toast"></button>
-      </div></div></div></body></html>
+</html>
