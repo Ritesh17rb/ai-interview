@@ -68,16 +68,11 @@
       transform: translateY(0);
     }
 
-    /* Fixed Input Area */
+    /* Input Area */
     .game-input-area {
-      width: 66.666667%;
-      /* 8/12 columns for lg screens */
-    }
-
-    @media (max-width: 991px) {
-      .game-input-area {
-        width: 100% !important;
-      }
+      width: 100%;
+      flex-shrink: 0;
+      /* Prevent shrinking */
     }
 
     /* Listening Animation */
@@ -220,6 +215,19 @@
               </div>
               <div class="form-text">Select and preview the AI narrator voice. Click "Demo" to hear a sample.</div>
             </div>
+
+            <div class="mb-3">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="cloud-stt-toggle">
+                <label class="form-check-label" for="cloud-stt-toggle">
+                  <i class="bi bi-cloud-upload me-2"></i>Use Server-Side Speech Recognition
+                </label>
+              </div>
+              <div class="form-text">
+                Bypasses browser recognition. Records audio and sends it to the LLM for transcription.
+                <strong>Requires valid API Key in Config.</strong>
+              </div>
+            </div>
             <div class="mb-3">
               <label for="system-prompt" class="form-label">System Prompt Override</label>
               <textarea id="system-prompt" class="form-control font-monospace" rows="6">You are the Game Master for a simulation about {TOPIC}. 
@@ -324,8 +332,7 @@ Output JSON.</textarea>
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label small text-muted">LLM Base URL</label>
-            <input id="base-url" class="form-control font-monospace" value="https://llmfoundry.straive.com/openai/v1"
-              placeholder="https://api.openai.com/v1">
+            <input id="base-url" class="form-control font-monospace" placeholder="https://api.openai.com/v1">
           </div>
           <div class="mb-3">
             <label class="form-label small text-muted">Model Name</label>
@@ -337,12 +344,15 @@ Output JSON.</textarea>
             </datalist>
           </div>
           <div class="mb-3">
-            <label class="form-label small text-muted">API Key</label>
+            <label class="form-label small text-muted">API Key / Token</label>
             <input id="api-key" type="password" class="form-control" placeholder="sk-...">
+
           </div>
+
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Save Changes</button>
+          <button type="button" id="btn-save-config" class="btn btn-primary" data-bs-dismiss="modal">Save
+            Changes</button>
         </div>
       </div>
     </div>
@@ -370,11 +380,11 @@ Output JSON.</textarea>
 
     <div class="row g-0 flex-grow-1 overflow-hidden">
       <!-- Left: Narrative Feed -->
-      <div class="col-lg-8 d-flex flex-column h-100 bg-chat-pattern position-relative">
+      <div class="col-lg-8 d-flex flex-column h-100 bg-chat-pattern position-relative overflow-hidden">
         <div id="chat-feed" class="flex-grow-1 overflow-auto custom-scrollbar p-4 d-flex flex-column gap-4"
-          style="padding-bottom: 180px !important;"></div>
-        <div class="position-fixed bottom-0 start-0 p-3 bg-panel border-top border-dark-subtle game-input-area"
-          style="z-index: 100; left: 0;">
+          style="min-height: 0;"></div>
+        <div class="p-3 bg-panel border-top border-dark-subtle game-input-area shadow-lg"
+          style="z-index: 100; min-height: 200px;">
           <div class="mx-auto" style="max-width: 900px;">
             <div class="input-group input-group-lg bg-body rounded-3 border border-secondary overflow-hidden shadow-sm">
               <button id="btn-record" class="btn btn-light border-0 text-secondary hover-danger ps-3">

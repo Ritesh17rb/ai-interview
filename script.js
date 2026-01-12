@@ -1,4 +1,7 @@
-const FOUNDARY_URL_DEFAULT = "https://llmfoundry.straive.com/openai/v1";
+// Use local proxy if running on port 8000, otherwise direct to Foundry
+const FOUNDARY_URL_DEFAULT = (window.location.host.includes(':8000'))
+  ? "/openai/v1"
+  : "https://api.openai.com/v1";
 
 const SCENARIOS = {
   coding: {
@@ -68,9 +71,12 @@ const els = {
   baseUrl: document.getElementById("base-url"),
   modelSelect: document.getElementById("model-select"),
   apiKey: document.getElementById("api-key"),
+
   customTopic: document.getElementById("custom-topic-input"),
   alertContainer: document.getElementById("alert-container"),
-  voiceList: document.getElementById("voice-list")
+  voiceList: document.getElementById("voice-list"),
+  cloudSttToggle: document.getElementById("cloud-stt-toggle"),
+  btnSaveConfig: document.getElementById("btn-save-config")
 };
 
 let gameState = {
@@ -81,8 +87,13 @@ let gameState = {
   turn: 0,
   recognition: null,
   speechSendTimer: null,
+  speechSendTimer: null,
   selectedVoice: null,
-  availableVoices: []
+  availableVoices: [],
+  useCloudSTT: false,
+  isRecording: false,
+  mediaRecorder: null,
+  audioChunks: []
 };
 
 // --- BOOTSTRAP ALERTS ---
@@ -133,8 +144,8 @@ function loadVoices() {
         <div class="fw-bold">${voice.name}</div>
         <small class="text-muted">${voice.lang} ${voice.localService ? '(Local)' : '(Online)'}</small>
       </div>
-      <button class="btn btn-sm btn-outline-primary" onclick="demoVoice(${index}); event.stopPropagation();">
-        <i class="bi bi-play-fill"></i> Demo
+      <button class="btn btn-sm btn-action-demo" onclick="demoVoice(${index}, this); event.stopPropagation();">
+        <i class="bi bi-play-fill"></i> Play
       </button>
     `;
 
@@ -144,6 +155,39 @@ function loadVoices() {
   // Select first voice if none selected
   if (!gameState.selectedVoice && voicesToShow.length > 0) {
     gameState.selectedVoice = voicesToShow[0];
+  }
+}
+
+// --- CONFIG PERSISTENCE ---
+function saveConfig() {
+  const config = {
+    baseUrl: els.baseUrl.value,
+    modelName: els.modelSelect.value,
+    apiKey: els.apiKey.value,
+    useCloudSTT: els.cloudSttToggle.checked,
+    systemPrompt: document.getElementById('system-prompt')?.value
+  };
+  localStorage.setItem('verbalMasteryConfig', JSON.stringify(config));
+  gameState.useCloudSTT = config.useCloudSTT;
+  showAlert('Configuration saved!', 'success');
+}
+
+function loadConfig() {
+  const saved = localStorage.getItem('verbalMasteryConfig');
+  if (saved) {
+    const config = JSON.parse(saved);
+    if (config.baseUrl) els.baseUrl.value = config.baseUrl;
+    if (config.modelName) els.modelSelect.value = config.modelName;
+    if (config.apiKey) els.apiKey.value = config.apiKey;
+    if (config.useCloudSTT !== undefined) {
+      els.cloudSttToggle.checked = config.useCloudSTT;
+      gameState.useCloudSTT = config.useCloudSTT;
+    }
+    const sysPrompt = document.getElementById('system-prompt');
+    if (sysPrompt && config.systemPrompt) sysPrompt.value = config.systemPrompt;
+  } else {
+    // Set default if no config saved
+    els.baseUrl.value = "https://api.openai.com/v1";
   }
 }
 
@@ -163,14 +207,41 @@ window.selectVoice = function (index) {
   showAlert(`Voice selected: ${gameState.selectedVoice.name}`, 'success');
 };
 
-window.demoVoice = function (index) {
+window.demoVoice = function (index, btn) {
   const voices = gameState.availableVoices.filter(v => v.lang.startsWith('en'));
   const voice = voices[index];
 
+  // Reset other playing buttons to "Play"
+  document.querySelectorAll('.btn-action-demo').forEach(b => {
+    if (b !== btn && b.textContent.includes('Playing')) {
+      b.innerHTML = '<i class="bi bi-play-fill"></i> Play';
+    }
+  });
+
   speechSynthesis.cancel();
+
+  // Update clicked button to Playing state
+  const originalContent = btn.innerHTML;
+  btn.innerHTML = '<i class="bi bi-volume-up-fill"></i> Playing...';
+
   const utterance = new SpeechSynthesisUtterance("Welcome to Verbal Mastery. This is how I will narrate your story.");
   utterance.voice = voice;
   utterance.rate = 1.0;
+
+  utterance.onend = () => {
+    btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Play Again';
+  };
+
+  // If cancelled (e.g. by clicking another), reset to Play
+  utterance.onerror = (e) => {
+    // only reset if it wasn't a natural finish? 
+    // actually if we click another button, the DOM loop resets this one.
+    // checking event error might be redundant but safe.
+    if (btn.textContent.includes('Playing')) {
+      btn.innerHTML = '<i class="bi bi-play-fill"></i> Play';
+    }
+  };
+
   speechSynthesis.speak(utterance);
 };
 
@@ -178,6 +249,7 @@ window.demoVoice = function (index) {
 function init() {
   initSTT();
   wireEvents();
+  loadConfig();
 
   // Load voices
   if (speechSynthesis.onvoiceschanged !== undefined) {
@@ -297,7 +369,12 @@ async function triggerTurn(userText, isSystemTrigger) {
 
 async function callLLM(text) {
   const key = els.apiKey.value;
-  if (!key) return mockResponse(gameState.turn === 0);
+  // If no key is provided, we might be relying on 'credentials: include' if logged in.
+  // But usually for consistent behavior we check key. We'll proceed if key is missing ONLY if base url is foundry.
+
+  if (!key) {
+    return mockResponse(gameState.turn === 0);
+  }
 
   const baseUrl = els.baseUrl.value || FOUNDARY_URL_DEFAULT;
   const payload = {
@@ -306,13 +383,30 @@ async function callLLM(text) {
     temperature: 0.8
   };
 
+  // Construct Authorization header
+  let authHeader = `Bearer ${key}`;
+  const headers = {
+    "Content-Type": "application/json"
+  };
+
+  if (key) {
+    headers["Authorization"] = authHeader;
+  }
+
+  console.log("Calling LLM:", baseUrl);
+
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    headers: headers,
+    credentials: "include", // Important for passing Foundry auth cookies
     body: JSON.stringify(payload)
   });
 
-  if (!res.ok) throw new Error("Connection failed");
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`API Error (${res.status}): ${errText}`);
+  }
+
   const data = await res.json();
   const content = data.choices[0].message.content;
 
@@ -442,7 +536,9 @@ function addBubble(role, text) {
 }
 
 function scrollToBottom() {
-  els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+  setTimeout(() => {
+    els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+  }, 50);
 }
 
 // --- AUDIO ---
@@ -601,15 +697,25 @@ function wireEvents() {
   els.btnSend.addEventListener("click", handleAction);
   els.userInput.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) handleAction(); });
 
+  // Config Save
+  els.btnSaveConfig.addEventListener("click", saveConfig);
+  // Also save when toggling STT explicitly? Optional, but save button covers it.
+
+  // Auto-expand on input
+
   // Auto-expand on input
   els.userInput.addEventListener("input", autoExpandInput);
 
   els.btnRecord.addEventListener("click", () => {
-    if (gameState.recognition) {
-      try {
-        gameState.recognition.start();
-      } catch (e) {
-        console.error('Recognition start error:', e);
+    if (gameState.useCloudSTT) {
+      toggleCloudRecording();
+    } else {
+      if (gameState.recognition) {
+        try {
+          gameState.recognition.start();
+        } catch (e) {
+          console.error('Recognition start error:', e);
+        }
       }
     }
   });
@@ -622,3 +728,117 @@ window.addEventListener('beforeunload', () => {
 });
 
 document.addEventListener("DOMContentLoaded", init);
+
+// --- CLOUD AUDIO RECORDING ---
+async function toggleCloudRecording() {
+  if (gameState.isRecording) {
+    stopCloudRecording();
+  } else {
+    await startCloudRecording();
+  }
+}
+
+async function startCloudRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    gameState.mediaRecorder = new MediaRecorder(stream);
+    gameState.audioChunks = [];
+
+    gameState.mediaRecorder.ondataavailable = event => {
+      gameState.audioChunks.push(event.data);
+    };
+
+    gameState.mediaRecorder.onstop = async () => {
+      const audioBlob = new Blob(gameState.audioChunks, { type: 'audio/webm' }); // Use webm for broad compatibility
+      await transcribeAudio(audioBlob);
+    };
+
+    gameState.mediaRecorder.start();
+    gameState.isRecording = true;
+
+    // UI Update
+    els.btnRecord.classList.add('listening');
+    els.btnRecord.innerHTML = '<i class="bi bi-stop-fill fs-5 text-danger"></i>';
+    els.userInput.placeholder = "Recording... Click stop to finish.";
+  } catch (err) {
+    console.error("Error accessing microphone:", err);
+    showAlert("Microphone access denied: " + err.message, 'danger');
+  }
+}
+
+function stopCloudRecording() {
+  if (gameState.mediaRecorder && gameState.isRecording) {
+    gameState.mediaRecorder.stop();
+    gameState.isRecording = false;
+
+    // UI Update
+    els.btnRecord.classList.remove('listening');
+    els.btnRecord.innerHTML = '<i class="bi bi-mic-fill fs-5"></i>';
+    els.userInput.placeholder = "Processing audio...";
+
+    // Stop tracks
+    gameState.mediaRecorder.stream.getTracks().forEach(track => track.stop());
+  }
+}
+
+async function transcribeAudio(blob) {
+  const key = els.apiKey.value;
+  if (!key) {
+    showAlert("API Key required for Cloud Transcription", "warning");
+    els.userInput.placeholder = "What do you do?";
+    return;
+  }
+
+  // Show loading
+  els.userInput.value = "Transcribing...";
+
+  const formData = new FormData();
+  formData.append("file", blob, "recording.webm");
+  formData.append("model", "whisper-1");
+
+  const baseUrl = els.baseUrl.value || FOUNDARY_URL_DEFAULT;
+  // Adjust URL for audio endpoint (assume standard OpenAI structure)
+  // If baseUrl is .../v1, we use .../v1/audio/transcriptions
+  // Ensure we don't double slash
+  const url = `${baseUrl.replace(/\/chat\/completions$/, '')}/audio/transcriptions`;
+
+  try {
+    // Construct Authorization header
+    let authHeader = `Bearer ${key}`;
+    const headers = {};
+    if (key) {
+      headers["Authorization"] = authHeader;
+    }
+
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: headers,
+      credentials: "include",
+      body: formData
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(`Transcription failed: ${err}`);
+    }
+
+    const data = await res.json();
+    const text = data.text;
+
+    if (text) {
+      els.userInput.value = text;
+      autoExpandInput();
+      // Auto-send as per "Proceed with the rest of the flow"
+      handleAction();
+    } else {
+      throw new Error("No text returned");
+    }
+
+  } catch (err) {
+    console.error(err);
+    showAlert(err.message, "danger");
+    els.userInput.value = "";
+    els.userInput.placeholder = "What do you do?";
+  }
+}

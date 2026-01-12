@@ -137,37 +137,54 @@ h6 {
 }
 
 .story-bubble {
-  max-width: 800px;
-  margin: 0 auto;
+  max-width: 85%;
   animation: slideIn 0.4s ease-out;
+  position: relative;
+  /* Remove margin: 0 auto to allow flex alignment */
 }
 
+/* AI (Expert) Bubble - Left Aligned */
 .ai-bubble {
-  background: transparent;
-  padding: 1rem 0;
-  border-left: 3px solid var(--accent-purple);
-  padding-left: 1.5rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(139, 92, 246, 0.02));
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: var(--text-main);
+  padding: 1.5rem;
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  /* Speech bubble effect */
+  align-self: flex-start;
+  margin-right: auto;
+  box-shadow: 0 4px 20px rgba(139, 92, 246, 0.1);
 }
 
+/* User (Player) Bubble - Right Aligned */
 .user-bubble {
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.2);
-  padding: 1.25rem;
-  border-radius: 12px;
-  border-bottom-right-radius: 2px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.02));
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: var(--text-main);
+  padding: 1.5rem;
+  border-radius: 16px;
+  border-bottom-right-radius: 4px;
+  /* Speech bubble effect */
   align-self: flex-end;
-  max-width: 80%;
   margin-left: auto;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.1);
+  text-align: left;
+  /* Keep text left-aligned for readability */
 }
 
+/* Prologue Card - Centered but consistent style */
 .prologue-card {
-  background: linear-gradient(180deg, rgba(139, 92, 246, 0.1), transparent);
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.15), transparent);
   border: 1px solid rgba(139, 92, 246, 0.3);
   padding: 2rem;
-  border-radius: 8px;
+  border-radius: 16px;
   text-align: center;
   margin-bottom: 2rem;
-  box-shadow: 0 0 30px rgba(139, 92, 246, 0.1);
+  box-shadow: 0 0 30px rgba(139, 92, 246, 0.15);
+  max-width: 90%;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 @keyframes slideIn {
@@ -491,4 +508,50 @@ root,
   --bs-form-valid-border-color: #198754;
   --bs-form-invalid-color: #dc3545;
   --bs-form-invalid-border-color: #dc3545;
+}
+
+/* --- Voice Selection Custom Styles --- */
+#voice-list .list-group-item.active {
+  background-color: rgba(13, 110, 253, 0.1);
+  color: var(--text-main);
+  border-color: var(--bs-primary);
+  z-index: 1;
+  /* Reset z-index to avoid overlap issues */
+}
+
+#voice-list .list-group-item.active .text-muted {
+  color: var(--text-muted) !important;
+}
+
+#voice-list .list-group-item.active .btn-action-demo {
+  /* Ensure the button looks good on the light background */
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* Custom Demo Button */
+.btn-action-demo {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: none;
+  color: white;
+  font-weight: 500;
+  padding: 0.25rem 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.btn-action-demo:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3);
+}
+
+.btn-action-demo:active {
+  transform: translateY(0);
+}
+
+/* Fix icon color inside demo button */
+.btn-action-demo i {
+  color: white !important;
+  margin-right: 4px;
 }
